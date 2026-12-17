@@ -1,0 +1,126 @@
+// SQLite for local development. Switch provider to "postgresql" for production.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(cuid())
+  googleId      String?  @unique
+  email         String   @unique
+  displayName   String?
+  username      String?  @unique
+  teamName      String?
+  franchiseId   String?  // the league slot (fictional franchise) this user's team plays in
+  coins         Int      @default(0)
+  onboarded     Boolean  @default(false)
+  tutorialStep  Int      @default(0)
+  starterOpened Boolean  @default(false)
+  lineup        String   @default("{}") // JSON: slot -> ownedCardId
+  createdAt     DateTime @default(now())
+
+  sessions   Session[]
+  cards      OwnedCard[]
+  seasons    Season[]
+  games      Game[]       @relation("UserGames")
+  ledger     CoinLedger[]
+  challenges ChallengeProgress[]
+  packs      PackOpening[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model OwnedCard {
+  id          String   @id @default(cuid())
+  userId      String
+  cardId      String   // id into the static card catalog
+  onRoster    Boolean  @default(false) // part of the 53-man roster
+  injuryWeeks Int      @default(0)
+  injuryNote  String?
+  stats       String   @default("{}") // JSON: career stats with this user
+  acquiredAt  DateTime @default(now())
+  source      String   @default("pack")
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Season {
+  id         String   @id @default(cuid())
+  userId     String
+  number     Int
+  difficulty String
+  status     String   @default("active") // active | complete
+  week       Int      @default(1)
+  phase      String   @default("regular") // regular | playoffs | done
+  state      String   // JSON: schedule, results, standings, playoff bracket
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Game {
+  id         String   @id @default(cuid())
+  userId     String
+  kind       String   // season | playoff | h2h
+  seasonId   String?
+  week       Int?
+  opponent   String   // display name
+  opponentId String?  // franchise id or user id
+  home       Boolean
+  userScore  Int
+  oppScore   Int
+  result     String   // W | L | T
+  reward     Int      @default(0)
+  log        String   // JSON: play-by-play, drives, box score
+  createdAt  DateTime @default(now())
+  user       User     @relation("UserGames", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model CoinLedger {
+  id        String   @id @default(cuid())
+  userId    String
+  amount    Int
+  reason    String
+  balance   Int
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model ChallengeProgress {
+  id          String  @id @default(cuid())
+  userId      String
+  challengeId String
+  periodKey   String  // e.g. "2026-12-17" for daily, "2026-W51" for weekly, "all" for milestones
+  progress    Int     @default(0)
+  claimed     Boolean @default(false)
+  user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, challengeId, periodKey])
+}
+
+model PackOpening {
+  id        String   @id @default(cuid())
+  userId    String
+  packId    String
+  price     Int
+  cards     String   // JSON array of card ids
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
