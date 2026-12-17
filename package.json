@@ -1,0 +1,36 @@
+{
+  "name": "gridiron-dynasty",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "db:push": "prisma db push",
+    "sim:calibrate": "tsx scripts/calibrate.ts",
+    "sim:tune": "tsx scripts/tune.ts",
+    "economy:packs": "tsx scripts/pack-ev.ts",
+    "economy:catalog": "tsx scripts/catalog-report.ts",
+    "test:schedule": "tsx scripts/schedule-test.ts",
+    "postinstall": "prisma generate"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.19.3",
+    "next": "16.5.3",
+    "prisma": "^6.19.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.3",
+    "tailwindcss": "4.3.3",
+    "tsx": "^4.23.16",
+    "typescript": "^5"
+  }
+}
